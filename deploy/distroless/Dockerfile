@@ -7,10 +7,10 @@ RUN mkdir -p /out && cp /etc/ssl/certs/ca-certificates.crt /out/ && \
     dpkg-query -s ca-certificates > /out/ca-certificates.status
 
 FROM scratch AS runtime
-COPY --from=roots /out/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY --from=roots /out/ca-certificates.status /var/lib/dpkg/status.d/ca-certificates
-COPY --from=roots /usr/share/doc/ca-certificates/copyright /usr/share/doc/ca-certificates/copyright
-COPY --from=roots /usr/lib/os-release /usr/lib/os-release
+COPY --chmod=0444 --from=roots /out/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --chmod=0444 --from=roots /out/ca-certificates.status /var/lib/dpkg/status.d/ca-certificates
+COPY --chmod=0444 --from=roots /usr/share/doc/ca-certificates/copyright /usr/share/doc/ca-certificates/copyright
+COPY --chmod=0444 --from=roots /usr/lib/os-release /usr/lib/os-release
 ENV VULNSCAN_CACHE_DIR=/tmp/vulnscan
 USER 65532:65532
 
@@ -29,9 +29,9 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     GOFIPS140=v1.0.0-c2097c7c go build -tags telesis_fips -mod=readonly -trimpath -buildvcs=false -ldflags="-s -w" -o /out/vulnscan ./cmd/vulnscan
 
 FROM runtime AS module-candidate
-COPY --from=build-module /out/vulnscan /usr/bin/vulnscan
+COPY --chmod=0555 --from=build-module /out/vulnscan /usr/bin/vulnscan
 ENTRYPOINT ["/usr/bin/vulnscan"]
 
 FROM runtime AS standard
-COPY --from=build-standard /out/vulnscan /usr/bin/vulnscan
+COPY --chmod=0555 --from=build-standard /out/vulnscan /usr/bin/vulnscan
 ENTRYPOINT ["/usr/bin/vulnscan"]

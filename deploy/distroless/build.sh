@@ -38,4 +38,4 @@ docker buildx build --platform "$platform" --target "$target" \
   --file "$here/Dockerfile" --build-arg "SOURCE_DATE_EPOCH=$epoch" "${metadata[@]}" \
   --provenance=mode=max --attest "type=sbom,generator=$scanner" \
   --tag "telesis-local/vulnscan:$target" \
-  --output "type=oci,dest=$output,rewrite-timestamp=true" "$here/../../backend"
+  --output "type=oci,dest=$output,rewrite-timestamp=true,compression=gzip,compression-level=9,force-compression=true" "$here/../../backend"

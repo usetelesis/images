@@ -58,15 +58,27 @@ def verify(archive, target, platform):
     require(metadata["title"] == "Telesis distroless " + target and metadata["vendor"] == "Telesis",
             "incorrect image identity")
     datetime.datetime.strptime(metadata["created"], "%Y-%m-%dT%H:%M:%SZ")
+    allowed = {"etc/ssl/certs/ca-certificates.crt", "var/lib/dpkg/status.d/ca-certificates",
+               "usr/share/doc/ca-certificates/copyright", "usr/lib/os-release"}
+    if target != "runtime":
+        allowed.add("usr/bin/vulnscan")
+    directories = {path[:i] for path in allowed for i, char in enumerate(path) if char == "/"}
     files = set()
     module = None
     for layer in manifest["layers"]:
         with tarfile.open(fileobj=io.BytesIO(blob(layer))) as contents:
             for member in contents:
+                require(member.uid == member.gid == 0, "unexpected owner: " + member.name)
+                require(not any("xattr" in key.lower() for key in member.pax_headers),
+                        "unexpected extended attribute: " + member.name)
                 if member.isdir():
+                    require(member.name in directories and member.mode == 0o755,
+                            "unexpected directory or permissions: " + member.name)
                     continue
                 require(member.isfile() and member.name not in files,
                         "unexpected layer member: " + member.name)
+                mode = 0o555 if member.name == "usr/bin/vulnscan" else 0o444
+                require(member.mode == mode, "unexpected file permissions: " + member.name)
                 files.add(member.name)
                 if member.name == "usr/bin/vulnscan":
                     with tempfile.NamedTemporaryFile() as binary:
@@ -86,10 +98,6 @@ def verify(archive, target, platform):
                     candidate = target == "module-candidate"
                     require(tagged == candidate and module == ("v1.0.0-c2097c7c" if candidate else "off"),
                             "wrong binary crypto profile")
-    allowed = {"etc/ssl/certs/ca-certificates.crt", "var/lib/dpkg/status.d/ca-certificates",
-               "usr/share/doc/ca-certificates/copyright", "usr/lib/os-release"}
-    if target != "runtime":
-        allowed.add("usr/bin/vulnscan")
     require(files == allowed, f"unexpected runtime contents: {files ^ allowed}")
 
     evidence = json.loads(blob(attestation))
