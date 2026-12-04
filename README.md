@@ -95,5 +95,5 @@ For an ARM64 deployment from an AMD64 builder, use `linux/arm64` in both command
 | :--- | :--- |
 | **Build an image** | [Dockerfile](deploy/distroless/Dockerfile) · [Build and verification runbook](deploy/distroless/README.md) |
 | **Review the implementation** | [Scanner source](backend/cmd/vulnscan) · [OCI archive verifier](deploy/distroless/verify.py) |
-| **Ship or roll back** | [Maintainer procedure](RELEASING.md) · [Native release jobs](https://github.com/usetelesis/images/actions/workflows/release.yml) |
+| **Ship or roll back** | [Maintainer procedure](RELEASING.md) · [Write release notes](RELEASING.md#write-release-notes) · [Native release jobs](https://github.com/usetelesis/images/actions/workflows/release.yml) |
 | **Get the artifacts** | [Container registry](https://github.com/orgs/usetelesis/packages/container/package/images) · [Docker Hub](https://hub.docker.com/r/usetelesis/images) · [Downloads and checksums](https://github.com/usetelesis/images/releases) |

@@ -7,6 +7,20 @@
 5. The final job generates notes using GitHub changes, adds the scan table, source and workflow links, and uploads all archives, records, SHA256SUMS and the full scan report to a draft. It publishes after upload succeeds. Confirm anonymous access to one recorded digest and the checksum file from the resulting release.
 6. For an interrupted job, inspect the failing step and rerun failed jobs. Uploads can be retried against an unpublished draft. For a public release, create a new tag. Keep previous records, signatures, archives and advisories available to consumers.
 
+## Write release notes
+
+1. Give each pull request a title that explains the change to someone using the images. Apply the existing `bug`, `enhancement` or `documentation` label. GitHub groups merged PRs by these labels and includes other PRs under **Other changes**. [Category configuration](.github/release.yml)
+2. For direct commits, security fixes or changes that require migration, write a short introduction in `releases/<tag>.md` and commit it before tagging. Name the affected targets and architectures, describe the previous and new behavior, and state any upgrade action or known limitation. For a security update, identify the advisory and package version where available. [Example introduction](releases/v0.1.0-rc.6.md)
+3. Preview GitHub's generated portion from the reviewed branch. Set `TAG` to the upcoming version and `PREVIOUS_TAG` to the release you want to compare. Review the linked PRs alongside the handwritten introduction.
+
+   ```sh
+   gh api --method POST repos/usetelesis/images/releases/generate-notes \
+     -f tag_name="$TAG" -f target_commitish="$(git rev-parse HEAD)" \
+     -f previous_tag_name="$PREVIOUS_TAG" -f configuration_file_path=.github/release.yml --jq .body
+   ```
+
+4. After tagging, the publisher assembles the introduction, GitHub changelog, measured image sizes, scan results and verification links. Check the published notes against the release records and confirm the Docker Hub mirror run before announcing availability. [Published notes](https://github.com/usetelesis/images/releases)
+
 ## Check a candidate before tagging stable
 
 Run the [live scan](https://github.com/usetelesis/images/actions/workflows/security.yml) with the candidate tag. Download its `security-analysis` artifact and run the same gate the publisher uses:
