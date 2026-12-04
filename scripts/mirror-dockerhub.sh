@@ -33,6 +33,6 @@ while read -r target; do
     cosign verify "${trust[@]}" "$dst@$digest" >/dev/null
     skopeo inspect --no-creds --raw "docker://$dst:$dest_tag" > "$work/index"
     [[ "sha256:$(sha256sum "$work/index" | cut -d' ' -f1)" == "$digest" ]]
-    echo "`$dst:$dest_tag` → `$digest`" >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+    printf '`%s` → `%s`\n' "$dst:$dest_tag" "$digest" >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
   done
 done < "$work/targets"
