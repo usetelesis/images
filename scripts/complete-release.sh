@@ -6,7 +6,7 @@ pre=false
 if [[ "$tag" == *-* ]]; then
   pre=true
 else
-  jq -es '[.[] | .matches[]? | select(.vulnerability.severity=="Critical" or .vulnerability.severity=="High")] | length==0' analysis/*.json >/dev/null
+  scripts/check-stable.sh analysis deploy/distroless/targets.txt
 fi
 while read -r t; do
   for a in amd64 arm64; do test -s "assets/$t-$a.oci.tar"; test -s "assets/$t-$a.json"; done

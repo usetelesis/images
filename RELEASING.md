@@ -7,6 +7,17 @@
 5. The final job generates notes using GitHub changes, adds the scan table, source and workflow links, and uploads all archives, records, SHA256SUMS and the full scan report to a draft. It publishes after upload succeeds. Confirm anonymous access to one recorded digest and the checksum file from the resulting release.
 6. For an interrupted job, inspect the failing step and rerun failed jobs. Uploads can be retried against an unpublished draft. For a public release, create a new tag. Keep previous records, signatures, archives and advisories available to consumers.
 
+## Check a candidate before tagging stable
+
+Run the [live scan](https://github.com/usetelesis/images/actions/workflows/security.yml) with the candidate tag. Download its `security-analysis` artifact and run the same gate the publisher uses:
+
+```sh
+gh run download "$RUN_ID" -R usetelesis/images -n security-analysis -D analysis
+scripts/check-stable.sh "analysis/$TAG" "analysis/$TAG/targets.txt"
+```
+
+Each expected architecture needs a complete report. For a blocked image, the output includes the advisory, installed package, fix status and known fixed versions. After changing a base, scan the rebuilt digests.
+
 ## Rollback and incident response
 
 Pin deployments back to a previously verified index digest and verify its current scan results. For a newly disclosed vulnerability, run the security workflow for the affected tag, identify affected manifests and publish remediation in the next release notes. If a signing workflow is compromised, block the affected workflow identity or digests at admission and investigate before trusting later signatures.
