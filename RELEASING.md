@@ -20,3 +20,9 @@ Pin deployments back to a previously verified index digest and verify its curren
 Pull requests and pushes to main run one read-only check on GitHub-hosted Ubuntu. It checks script syntax and Go formatting, builds the scanner with a dependency/build cache, then exercises crypto status and a local package inventory. Markdown-only changes skip this workflow. A new push cancels obsolete CI for the same pull request. [CI runs and timings](https://github.com/usetelesis/images/actions/workflows/ci.yml)
 
 Native AMD64 and ARM64 image builds, signing and release scans run on tags. Each architecture builds its targets on one runner so they share BuildKit layers, Go modules and compiler cache entries. Release notes report compressed bytes and runtime file counts per target. Scheduled security analysis runs on a GitHub-hosted Ubuntu runner. Release jobs upload the already compressed image layers without another compression pass.
+
+## Mirror a release to Docker Hub
+
+GHCR is the primary registry. The optional mirror copies each signed OCI index, its platform manifest, SBOM, provenance and Cosign signature to the public Docker Hub repository `usetelesis/images`. It verifies the destination signature and checks the anonymously readable tag against the original digest. Platform tags use the form `v0.1.0-rc.6-bun-arm64`. A successful [mirror run](https://github.com/usetelesis/images/actions/workflows/dockerhub.yml) lists the available references.
+
+Create the public Hub repository, configure the repository Actions secret `DOCKERHUB_TOKEN` with write access to that destination and set the Actions variable `DOCKERHUB_USERNAME` to the token’s login identity. Run the mirror workflow with an existing release tag to backfill it. Subsequent tagged releases call the same workflow after publishing. A failed mirror can be rerun for the same release without rebuilding.
