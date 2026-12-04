@@ -61,3 +61,12 @@ Every target carries OCI title, description, vendor, project URL, source reposit
 python3 deploy/distroless/verify.py "$archive" "$target" "$platform" | jq .metadata
 docker image inspect "telesis-local/vulnscan:$target" --format '{{json .Config.Labels}}' | jq
 ```
+
+
+## Runtime contents and dependency budget
+
+The shared base is one layer with four data files. The scanner adds one statically linked Go executable in a second layer. The verifier checks exact paths, root ownership, file and directory modes, and rejects extra files, special files, links and extended attributes. Read-only deployment and dropped capabilities are runtime settings.
+
+SQLite reads RPM inventories, the PostgreSQL client builds offline advisory indexes, and the container registry client supports registry authentication and image transport. The Docker build toolchain and SBOM generator run outside the final image. The release footprint table reports compressed layer bytes per architecture. The release JSON records include the inventory count and exact runtime paths.
+
+When inventorying a specific released platform, use its recorded image_manifest digest. The signed reference identifies the index that binds that manifest and the build evidence. Scanning the ARM64 platform manifest directly avoids the scanner registry client's default AMD64 index selection.
