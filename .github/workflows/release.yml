@@ -1,0 +1,47 @@
+name: Publish distroless images
+on:
+  push:
+    tags: ['v*']
+permissions: {}
+jobs:
+  publish:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [runtime, standard, module-candidate]
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - uses: sigstore/cosign-installer@d58896d6a1865668819e1d91763c7751a165e159
+      - name: Build, inspect, sign and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ matrix.target }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          command -v skopeo || { sudo apt-get update -qq && sudo apt-get install -y skopeo; }
+          docker buildx create --driver docker-container --use
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          deploy/distroless/publish.sh ghcr.io/usetelesis/images "$TARGET" "linux/$ARCH" "$GITHUB_SHA" > record.json
+          jq -r '.reference' record.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: record-${{ matrix.target }}-${{ matrix.arch }}
+          path: record.json
