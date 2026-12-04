@@ -18,6 +18,25 @@ Select `runtime` for the empty application base or `standard` for the default sc
 
 The verifier checks the selected platform, layer contents, user, entrypoint, Go binary build settings, SPDX inventory and SLSA provenance against the application manifest digest. Buildx exports the evidence alongside the image in the local archive. These attestations are unsigned. A party able to replace the archive can also replace its evidence.
 
+## Cross-compilation
+
+Choose the **deployment** platform when calling the builder. For example, on Apple Silicon with a Linux ARM64 Buildx worker, build and inspect the Linux AMD64 scanner with:
+
+```sh
+deploy/distroless/build.sh standard linux/amd64 /tmp/standard-amd64.oci.tar
+python3 deploy/distroless/verify.py /tmp/standard-amd64.oci.tar standard linux/amd64
+```
+
+For the reverse direction, select `linux/arm64` on an AMD64 worker. The Go compiler runs on the worker architecture. BuildKit passes the requested OS and architecture to Go, with cgo disabled. The verifier reads the binary's build settings from the archive. Release smoke tests then execute the workload on a native runner for each architecture before signing.
+
+| Application | What to build for the deployment platform |
+| --- | --- |
+| Static Go service on `runtime` | Compile the application with `CGO_ENABLED=0 GOOS=linux GOARCH=amd64` or `arm64`. Copy the executable into the matching runtime image. |
+| Native service on `debian` | Build on the target architecture or use a target C/C++ toolchain and a compatible Debian sysroot. Check all linked libraries are present. |
+| JavaScript or TypeScript on `bun` | A pure JS bundle can be shared by both platforms. Select the matching Bun image and build any native addons for its Linux architecture and ABI. |
+
+Published tags carry an architecture suffix. Supply the matching tag or verified digest as the final base for each platform. Running a foreign binary locally requires emulation or a remote runner of that architecture.
+
 ## Cryptographic boundary
 
 The candidate pins Go 1.27.4 and the v1.0.0-c2097c7c snapshot of the Go Cryptographic Module. At startup the scanner checks that Go reports module version v1.0.0 and FIPS mode enabled. Setting `GODEBUG=fips140=off` must make the candidate exit with status 1 before processing a command. The standard scanner also exposes `crypto-status` for comparison.
