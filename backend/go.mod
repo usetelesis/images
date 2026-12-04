@@ -7,7 +7,7 @@ require (
 	github.com/charlievieth/fastwalk v1.0.14
 	github.com/google/go-containerregistry v0.22.1
 	github.com/jackc/pgx/v5 v5.9.2
-	github.com/klauspost/compress v1.19.2
+	github.com/klauspost/compress v1.20.2
 	github.com/pelletier/go-toml/v2 v2.4.3
 	golang.org/x/sync v0.22.0
 	gopkg.in/yaml.v3 v3.0.1

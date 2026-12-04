@@ -16,6 +16,7 @@ tar czf assets/security-analysis.tar.gz -C analysis .
 notes=$(mktemp)
 trap 'rm -f "$notes"' EXIT
 {
+  if [[ -f "releases/$tag.md" ]]; then cat "releases/$tag.md"; echo; fi
   gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$tag" --jq .body
   echo
   cat analysis/summary.md
