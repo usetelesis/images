@@ -7,7 +7,7 @@
 
 **Start with four files for a static application, or choose Debian or Bun when your application needs a runtime.** The shared layer carries CA roots, package metadata and licensing. The scanner adds one statically linked Go executable. Each release lets you trace those files from a signed registry digest back to their source and build record.
 
-[📦 Images](#image-catalog)　·　[⬇ Pull and verify](#pull-and-verify)　·　[🔧 Cross-compilation](#cross-compilation)　·　[🔎 Security reports](#security-reports)　·　[🛠 Build and release](#build-and-release)
+[Telesis landing page](https://telesis.dev/#distroless-images)　·　[📦 Images](#image-catalog)　·　[⬇ Pull and verify](#pull-and-verify)　·　[🔧 Cross-compilation](#cross-compilation)　·　[🔎 Security reports](#security-reports)　·　[🛠 Build and release](#build-and-release)
 
 ## Image catalog
 

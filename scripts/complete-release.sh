@@ -34,7 +34,7 @@ trap 'rm -f "$notes"' EXIT
 if state=$(gh release view "$tag" --json isDraft --jq .isDraft); then
   if [[ "$state" != true ]]; then echo 'Release is already public. Use a new tag for changes.' >&2; exit 1; fi
 else
-  gh release create "$tag" --verify-tag --draft --prerelease="$pre" --title "Telesis distroless images $tag" --notes-file "$notes"
+  gh release create "$tag" --verify-tag --draft --prerelease="$pre" --title "$tag" --notes-file "$notes"
 fi
 gh release upload "$tag" assets/* --clobber
-gh release edit "$tag" --draft=false --prerelease="$pre" --notes-file "$notes"
+gh release edit "$tag" --title "$tag" --draft=false --prerelease="$pre" --notes-file "$notes"
