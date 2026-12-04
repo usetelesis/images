@@ -10,11 +10,11 @@
 
 All three targets run as a non-root user on Linux ARM64 and AMD64. Sizes below are compressed layer bytes for [v0.1.0-rc.5](https://github.com/usetelesis/images/releases/tag/v0.1.0-rc.5), rounded in decimal units.
 
-| Target | Choose it for | ARM64 | AMD64 |
-| :--- | :--- | ---: | ---: |
-| **`runtime`** | Running your own static application with a CA trust store | 136 kB | 136 kB |
-| **`standard`** | Scanning container images and filesystem inventories | 6.21 MB | 6.69 MB |
-| **`module-candidate`** | Evaluating the scanner with the pinned Go Cryptographic Module and a startup mode check | 6.17 MB | 6.66 MB |
+| Preview | Use case | Signed image record |
+| :---: | :--- | :--- |
+| <img src="docs/assets/runtime.webp" alt="Graphite foundation tile with an amber notch" width="104"> | 📦 **Static app runtime**<br><code>runtime</code><br>Run your own static binary with a CA trust store. | [ARM64 · 136 kB](https://github.com/usetelesis/images/releases/download/v0.1.0-rc.5/runtime-arm64.json)<br>[AMD64 · 136 kB](https://github.com/usetelesis/images/releases/download/v0.1.0-rc.5/runtime-amd64.json) |
+| <img src="docs/assets/standard.webp" alt="Optical scanner examining a graphite tile" width="104"> | 🔍 **Vulnerability scanner**<br><code>standard</code><br>Inventory container images and filesystems, then match packages against advisories. | [ARM64 · 6.21 MB](https://github.com/usetelesis/images/releases/download/v0.1.0-rc.5/standard-arm64.json)<br>[AMD64 · 6.69 MB](https://github.com/usetelesis/images/releases/download/v0.1.0-rc.5/standard-amd64.json) |
+| <img src="docs/assets/module-candidate.webp" alt="Exposed cryptographic chip in a gold contact frame" width="104"> | 🔐 **Crypto module evaluation**<br><code>module-candidate</code><br>Check the scanner’s pinned Go Cryptographic Module and startup mode. | [ARM64 · 6.17 MB](https://github.com/usetelesis/images/releases/download/v0.1.0-rc.5/module-candidate-arm64.json)<br>[AMD64 · 6.66 MB](https://github.com/usetelesis/images/releases/download/v0.1.0-rc.5/module-candidate-amd64.json) |
 
 The module candidate checks the cryptographic module version and mode at startup. Deployment-level FIPS compliance requires evaluating the operating environment and cryptographic services against the module security policy. [Cryptographic boundary](deploy/distroless/README.md#cryptographic-boundary)
 
