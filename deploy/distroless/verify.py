@@ -73,7 +73,7 @@ def verify(archive, target, platform):
                         "unexpected extended attribute: " + member.name)
                 if member.isdir():
                     require(member.name in directories and member.mode == 0o755,
-                            "unexpected directory or permissions: " + member.name)
+                            f"unexpected directory or permissions: {member.name} ({member.mode:o})")
                     continue
                 require(member.isfile() and member.name not in files,
                         "unexpected layer member: " + member.name)

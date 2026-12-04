@@ -19,6 +19,12 @@ trap 'rm -f "$notes"' EXIT
   if [[ -f "releases/$tag.md" ]]; then cat "releases/$tag.md"; echo; fi
   gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$tag" --jq .body
   echo
+  echo '### Image footprint'
+  echo
+  echo '| Target | Architecture | Compressed layer bytes | Runtime files |'
+  echo '| --- | --- | ---: | ---: |'
+  jq -r '"| \(.target) | \(.platform.architecture) | \(.compressed_layers_bytes) | \(.runtime_files|length) |"' assets/*.json
+  echo
   cat analysis/summary.md
   echo
   echo "Download the OCI archive and JSON record for your platform. Verify SHA256SUMS and the signed index before deployment."

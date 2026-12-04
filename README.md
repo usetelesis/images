@@ -16,7 +16,7 @@ Choose a tag from Releases and set TAG below. Each platform record contains the 
 
 ```sh
 set -eu
-TAG=v0.1.0-rc.3
+TAG=v0.1.0-rc.5
 name=standard-arm64
 gh release download "$TAG" -R usetelesis/images -p "$name.json" -p SHA256SUMS
 grep "  $name.json$" SHA256SUMS | sha256sum -c -
