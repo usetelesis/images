@@ -1,0 +1,6 @@
+**
+!go.mod
+!go.sum
+!cmd/vulnscan/*.go
+!internal/**/*.go
+**/*_test.go
