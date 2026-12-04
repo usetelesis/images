@@ -1,0 +1,38 @@
+name: CI
+on:
+  pull_request:
+    paths-ignore: ['**/*.md']
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.27.4'
+          cache-dependency-path: backend/go.sum
+      - name: Check scripts and exercise the scanner
+        run: |
+          set -euo pipefail
+          for script in scripts/*.sh deploy/distroless/*.sh; do bash -n "$script"; done
+          python3 -m py_compile deploy/distroless/verify.py
+          cd backend
+          test -z "$(gofmt -l cmd internal)"
+          go build -mod=readonly -o "$RUNNER_TEMP/vulnscan" ./cmd/vulnscan
+          "$RUNNER_TEMP/vulnscan" crypto-status | jq -e '.fips_mode_enabled == false'
+          root="$RUNNER_TEMP/inventory"
+          mkdir -p "$root/var/lib/dpkg/status.d"
+          printf 'Package: ci-fixture\nStatus: install ok installed\nArchitecture: amd64\nVersion: 1.2.3\n\n' > "$root/var/lib/dpkg/status.d/ci-fixture"
+          "$RUNNER_TEMP/vulnscan" fs "$root" --no-match --format json | jq -e 'any(.packages[]; .name == "ci-fixture" and .version == "1.2.3")'

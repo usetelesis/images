@@ -14,3 +14,9 @@ Pin deployments back to a previously verified index digest and verify its curren
 ## Release evidence
 
 [Releases and notes](https://github.com/usetelesis/images/releases) · [Registry](https://github.com/orgs/usetelesis/packages/container/package/images) · [Build history](https://github.com/usetelesis/images/actions/workflows/release.yml) · [Daily scan history](https://github.com/usetelesis/images/actions/workflows/security.yml)
+
+## CI on GitHub-hosted runners
+
+Pull requests and pushes to main run one read-only check on GitHub-hosted Ubuntu. It checks script syntax and Go formatting, builds the scanner with a dependency/build cache, then exercises crypto status and a local package inventory. Markdown-only changes skip this workflow. A new push cancels obsolete CI for the same pull request. [CI runs and timings](https://github.com/usetelesis/images/actions/workflows/ci.yml)
+
+Native AMD64 and ARM64 image builds, signing and release scans run on tags. Scheduled security analysis runs on a GitHub-hosted Ubuntu runner. Release jobs upload the already compressed image layers without another compression pass.
