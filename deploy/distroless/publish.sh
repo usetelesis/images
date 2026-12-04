@@ -52,5 +52,8 @@ if "sha256:" + hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest(
 PY
 cosign sign --yes "${sign_args[@]}" -a "source_commit=$commit" "$ref" >&2
 cosign verify "${verify_args[@]}" -a "source_commit=$commit" "$ref" >&2
+if [[ -n "${RELEASE_ARCHIVE:-}" ]]; then
+  cp "$archive" "$RELEASE_ARCHIVE"
+fi
 jq --arg ref "$ref" --arg commit "$commit" --arg target "$target" \
   '. + {reference: $ref, source_commit: $commit, target: $target}' "$work/inspection.json"

@@ -2,6 +2,7 @@ name: Publish distroless images
 on:
   push:
     tags: ['v*']
+concurrency: release-${{ github.ref }}
 permissions: {}
 jobs:
   publish:
@@ -39,9 +40,40 @@ jobs:
           command -v skopeo || { sudo apt-get update -qq && sudo apt-get install -y skopeo; }
           docker buildx create --driver docker-container --use
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          deploy/distroless/publish.sh ghcr.io/usetelesis/images "$TARGET" "linux/$ARCH" "$GITHUB_SHA" > record.json
-          jq -r '.reference' record.json >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p assets
+          name="$TARGET-$ARCH"
+          export RELEASE_ARCHIVE="assets/$name.oci.tar"
+          deploy/distroless/publish.sh ghcr.io/usetelesis/images "$TARGET" "linux/$ARCH" "$GITHUB_SHA" > "assets/$name.json"
+          jq -r '.reference' "assets/$name.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: record-${{ matrix.target }}-${{ matrix.arch }}
-          path: record.json
+          path: assets/
+  release:
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: record-*
+          path: assets
+          merge-multiple: true
+      - uses: sigstore/cosign-installer@d58896d6a1865668819e1d91763c7751a165e159
+      - id: grype
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6
+        with:
+          grype-version: v0.122.1
+      - name: Scan, assemble release notes and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GRYPE: ${{ steps.grype.outputs.cmd }}
+        run: |
+          set -euo pipefail
+          command -v skopeo || { sudo apt-get update -qq && sudo apt-get install -y skopeo; }
+          scripts/scan-release.sh assets "$GITHUB_REF_NAME" "$GITHUB_SHA" analysis
+          scripts/complete-release.sh

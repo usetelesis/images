@@ -24,12 +24,9 @@ The candidate pins Go 1.27.4 and the v1.0.0-c2097c7c snapshot of the Go Cryptogr
 
 CMVP certificate 5247 applies to the Go Cryptographic Module. A deployment claim requires mapping the actual host, entropy source, services and cryptographic call paths to the module security policy. The startup check alone cannot establish those conditions or validate the entire scanner image. See the [Go FIPS guidance](https://go.dev/doc/security/fips140) and [NIST certificate and linked security policy](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5247).
 
-## Release work
+## Public releases
 
-1. Build from a recorded commit in Cuttlefish. Run the scanner and disabled-mode negative test on native ARM64 and AMD64 workers. Exercise registry TLS and OSV lookups on both, and retain results against each manifest digest.
-2. Publish immutable candidate digests with signed provenance and SBOMs. Verify the trusted builder and signer at admission and test rollback to the previous signed digest.
-3. Monitor upstream toolchain, module, CA and dependency updates. Rebuild on changes and a schedule, retain historical SBOMs, and track advisory triage, remediation time and documented exceptions per digest.
-4. Record the supported deployment environments and approved cryptographic services with evidence. Evaluate each additional application and its dependency paths before offering a FIPS deployment profile.
+See the [maintainer release procedure](../../RELEASING.md) and [public keyless signature verification instructions](../../README.md). The following KMS procedure is an alternative for independently hosted builds.
 
 ## Host a reviewable release
 
