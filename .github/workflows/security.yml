@@ -1,0 +1,50 @@
+name: Live image security analysis
+on:
+  schedule:
+    - cron: '27 3 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published tag (empty scans the newest release and newest stable release)
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@d58896d6a1865668819e1d91763c7751a165e159
+      - id: grype
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6
+        with:
+          grype-version: v0.122.1
+      - name: Verify signed indexes and scan platform manifests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GRYPE: ${{ steps.grype.outputs.cmd }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          command -v skopeo || { sudo apt-get update -qq && sudo apt-get install -y skopeo; }
+          if [[ -n "$TAG" ]]; then tags="$TAG"; else
+            tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --slurp | jq -er 'add | map(select(.draft==false)) | sort_by(.published_at) | reverse | [.[0].tag_name, (map(select(.prerelease==false))[0].tag_name)] | map(select(.!=null))|unique|select(length>0)|.[]')
+          fi
+          while read -r tag; do
+            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+            mkdir -p "records/$tag"
+            gh release download "$tag" -p '*.json' -D "records/$tag"
+            commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
+            scripts/scan-release.sh "records/$tag" "$tag" "$commit" "analysis/$tag"
+          done <<< "$tags"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: security-analysis
+          path: analysis/
+          retention-days: 90
+      - name: Flag critical or high matches for triage
+        run: jq -es '[.[] | .matches[]? | select(.vulnerability.severity=="Critical" or .vulnerability.severity=="High")] | length==0' analysis/*/*.json
