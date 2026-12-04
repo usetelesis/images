@@ -10,7 +10,14 @@ grype=${GRYPE:-grype}
 "$grype" db update
 "$grype" db status -o json > "$out/database.json"
 identity="https://github.com/usetelesis/images/.github/workflows/release.yml@refs/tags/$tag"
-for target in runtime standard module-candidate; do
+# Older release records predate the versioned target list.
+case "$tag" in
+  v0.1.0-rc.1|v0.1.0-rc.2|v0.1.0-rc.3|v0.1.0-rc.5) printf '%s\n' runtime standard module-candidate > "$out/targets.txt" ;;
+  *) gh api -H 'Accept: application/vnd.github.raw+json' "repos/usetelesis/images/contents/deploy/distroless/targets.txt?ref=$commit" > "$out/targets.txt" ;;
+esac
+test -s "$out/targets.txt"
+while read -r target; do
+  [[ "$target" =~ ^[a-z][a-z0-9-]*$ ]]
   for arch in arm64 amd64; do
     name="$target-$arch"
     record="$records/$name.json"
@@ -29,7 +36,7 @@ for target in runtime standard module-candidate; do
       '[ $n, ("\u0060"+$d+"\u0060"), ([.matches[]|select(.vulnerability.severity=="Critical")]|length), ([.matches[]|select(.vulnerability.severity=="High")]|length), (.matches|length)] | "| "+(map(tostring)|join(" | "))+" |"' \
       "$out/$name.json" >> "$out/rows.tmp"
   done
-done
+done < "$out/targets.txt"
 {
   echo "## Vulnerability matches for $tag"
   echo

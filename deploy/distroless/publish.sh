@@ -34,7 +34,34 @@ if [[ "$target" != runtime ]]; then
   local_image="telesis-release-check:$target"
   skopeo copy "oci-archive:$archive" "docker-daemon:$local_image" >&2
   run=(docker run --rm --pull=never --network none --read-only --cap-drop ALL --security-opt no-new-privileges)
-  "${run[@]}" "$local_image" crypto-status >&2
+  case "$target" in
+    debian)
+      cat > "$work/hello.c" <<'C'
+#include <stdio.h>
+#include <unistd.h>
+#include <gnu/libc-version.h>
+int main(void) {
+    printf("glibc %s, uid %u\n", gnu_get_libc_version(), (unsigned)getuid());
+    return getuid() == 65532 ? 0 : 1;
+}
+C
+      cc "$work/hello.c" -o "$work/hello"
+      "${run[@]}" -v "$work/hello:/app:ro" "$local_image" /app >&2
+      ;;
+    bun)
+      cat > "$work/server.ts" <<'TS'
+const expected: string = "Telesis";
+if (process.getuid?.() !== 65532 || Bun.version !== "1.4.5") throw Error("unexpected runtime");
+const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response(expected) });
+try {
+  if (await (await fetch(server.url)).text() !== expected) throw Error("HTTP response mismatch");
+} finally { server.stop(true); }
+TS
+      chmod 0444 "$work/server.ts"
+      "${run[@]}" -v "$work/server.ts:/server.ts:ro" "$local_image" /server.ts >&2
+      ;;
+    *) "${run[@]}" "$local_image" crypto-status >&2 ;;
+  esac
   if [[ "$target" == module-candidate ]]; then
     rc=0
     "${run[@]}" -e GODEBUG=fips140=off "$local_image" crypto-status >"$work/disabled.log" 2>&1 || rc=$?

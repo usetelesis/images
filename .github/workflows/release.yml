@@ -39,12 +39,12 @@ jobs:
           docker buildx create --driver docker-container --use
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           mkdir -p assets
-          for target in runtime standard module-candidate; do
+          while read -r target; do
             name="$target-$ARCH"
             export RELEASE_ARCHIVE="assets/$name.oci.tar"
             deploy/distroless/publish.sh ghcr.io/usetelesis/images "$target" "linux/$ARCH" "$GITHUB_SHA" > "assets/$name.json"
             jq -r '.reference' "assets/$name.json" >> "$GITHUB_STEP_SUMMARY"
-          done
+          done < deploy/distroless/targets.txt
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: record-${{ matrix.arch }}

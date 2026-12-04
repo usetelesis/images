@@ -33,6 +33,12 @@ FROM runtime AS module-candidate
 COPY --from=build-module /out/vulnscan /usr/bin/vulnscan
 ENTRYPOINT ["/usr/bin/vulnscan"]
 
+FROM gcr.io/distroless/base-debian13@sha256:7088bf1cdc94a65af4e0d5ad94518ed489a372dec1ece38ff4411c6c15fb5864 AS debian
+USER 65532:65532
+
+FROM docker.io/oven/bun@sha256:3a210956422ad81cf7532e1fc1f2eb9275d6ef4c2337a9d25d530f798e80726a AS bun
+USER 65532:65532
+
 FROM runtime AS standard
 COPY --from=build-standard /out/vulnscan /usr/bin/vulnscan
 ENTRYPOINT ["/usr/bin/vulnscan"]

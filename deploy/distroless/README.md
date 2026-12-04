@@ -70,3 +70,26 @@ The shared base is one layer with four data files. The scanner adds one statical
 SQLite reads RPM inventories, the PostgreSQL client builds offline advisory indexes, and the container registry client supports registry authentication and image transport. The Docker build toolchain and SBOM generator run outside the final image. The release footprint table reports compressed layer bytes per architecture. The release JSON records include the inventory count and exact runtime paths.
 
 When inventorying a specific released platform, use its recorded image_manifest digest. The signed reference identifies the index that binds that manifest and the build evidence. Scanning the ARM64 platform manifest directly avoids the scanner registry client's default AMD64 index selection.
+
+## Bun and Debian application runtimes
+
+Use **bun** for a JS or TS service that requires the Bun runtime. Bundle your entry point with Bun's target set to bun in a build stage, or copy the production dependency tree alongside your source. Native addons must match the Linux architecture and libraries of the runtime. Use the JSON-array form of CMD, since the base sets Bun as its entrypoint.
+
+```dockerfile
+ARG BASE
+FROM ${BASE}
+WORKDIR /app
+COPY dist/server.js .
+CMD ["/app/server.js"]
+```
+
+Use **debian** for an ELF executable that requires glibc or system OpenSSL. Compile against compatible Debian libraries for the target architecture. Check the executable's shared library requirements in the build stage and supply any additional runtime libraries deliberately. The runtime omits the shell and apt.
+
+```dockerfile
+ARG BASE
+FROM ${BASE}
+COPY --chmod=0555 my-service /app/my-service
+ENTRYPOINT ["/app/my-service"]
+```
+
+For either example, choose the matching target and architecture from Releases, verify the signed reference as described in the README, and build with `docker build --build-arg BASE="$ref" .`. Keep the four-file **runtime** for statically linked services. Bun and Debian are application bases with separate upstream lifecycles from the Telesis scanner. See the [Bun deployment guide](https://bun.com/guides/ecosystem/docker), [distroless base documentation](https://github.com/GoogleContainerTools/distroless/blob/main/base/README.md) and [locked upstream layers](upstreams.json).

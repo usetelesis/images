@@ -8,9 +8,9 @@ if [[ "$tag" == *-* ]]; then
 else
   jq -es '[.[] | .matches[]? | select(.vulnerability.severity=="Critical" or .vulnerability.severity=="High")] | length==0' analysis/*.json >/dev/null
 fi
-for t in runtime standard module-candidate; do
+while read -r t; do
   for a in amd64 arm64; do test -s "assets/$t-$a.oci.tar"; test -s "assets/$t-$a.json"; done
-done
+done < deploy/distroless/targets.txt
 tar czf assets/security-analysis.tar.gz -C analysis .
 (cd assets && sha256sum *.tar *.json *.gz > SHA256SUMS)
 notes=$(mktemp)
