@@ -31,15 +31,24 @@ The module candidate checks the cryptographic module version and mode at startup
 
 ## Pull and verify
 
+RC6 is distributed through [GitHub Packages](https://github.com/orgs/usetelesis/packages/container/package/images) and [Docker Hub](https://hub.docker.com/r/usetelesis/images/tags). Docker Hub tags include the release, target and CPU architecture. For example:
+
+```sh
+docker pull usetelesis/images:v0.1.0-rc.6-bun-arm64
+docker pull usetelesis/images:v0.1.0-rc.6-debian-amd64
+```
+
 Choose a [release](https://github.com/usetelesis/images/releases) and its platform record. The example runs the ARM64 standard scanner. For an AMD64 host, set `name=standard-amd64`. The GHCR image is publicly pullable.
 
 ```sh
 set -eu
-TAG=v0.1.0-rc.5
+TAG=v0.1.0-rc.6
 name=standard-arm64
 gh release download "$TAG" -R usetelesis/images -p "$name.json" -p SHA256SUMS
 grep "  $name.json$" SHA256SUMS | sha256sum -c -
 ref=$(jq -er .reference "$name.json")
+# For Docker Hub, use the same signed digest in its repository:
+# ref="docker.io/usetelesis/images@$(jq -er .image_index "$name.json")"
 commit=$(jq -er .source_commit "$name.json")
 cosign verify --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-identity "https://github.com/usetelesis/images/.github/workflows/release.yml@refs/tags/$TAG" \
